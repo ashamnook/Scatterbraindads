@@ -15,14 +15,18 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -51,20 +56,28 @@ import app.dadsidekick.data.Message
 import app.dadsidekick.data.Role
 import app.dadsidekick.data.Urgency
 
-/** A sheet pinned to the bottom of the screen. */
+/**
+ * A sheet pinned to the bottom of the screen. [content] scrolls; [footer] (the action buttons)
+ * always stays visible at the bottom, above the keyboard and the navigation bar.
+ */
 @Composable
-fun BottomSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun BottomSheet(onDismiss: () -> Unit, footer: @Composable () -> Unit, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
             Surface(
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
                 color = Palette.Card,
                 modifier = Modifier.fillMaxWidth().imePadding(),
             ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(20.dp),
-                ) { content() }
+                Column(Modifier.navigationBarsPadding()) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+                    ) { content() }
+                    HorizontalDivider(color = Palette.Line)
+                    Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { footer() }
+                }
             }
         }
     }
@@ -95,7 +108,17 @@ fun AddSheet(
     val category = categoryOverride ?: draft?.category ?: if (fromPlanner) Category.OTHERS else Category.ME
     val accent = if (fromPlanner) Palette.Planner else Palette.Doer
 
-    BottomSheet(onDismiss) {
+    BottomSheet(onDismiss, footer = {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Cancel") }
+        Button(
+            onClick = { draft?.let { onSend(it.copy(category = category), if (fromPlanner) urgency else null) } },
+            enabled = draft != null,
+            colors = ButtonDefaults.buttonColors(containerColor = accent.ring, contentColor = accent.ink),
+            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+        ) { Text(if (fromPlanner) "Send to ${household.doerName}" else "Add") }
+    }
+    }) {
         Text(
             if (fromPlanner) "What does ${household.doerName} need to do?" else "What needs doing, and when?",
             style = MaterialTheme.typography.titleLarge,
@@ -104,6 +127,10 @@ fun AddSheet(
             OutlinedTextField(
                 value = text, onValueChange = { text = it },
                 label = { Text("Say or type it, e.g. “nappies by Friday”") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = {
+                    draft?.let { onSend(it.copy(category = category), if (fromPlanner) urgency else null) }
+                }),
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
@@ -151,16 +178,6 @@ fun AddSheet(
                 )
             }
         }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Cancel") }
-            Button(
-                onClick = { draft?.let { onSend(it.copy(category = category), if (fromPlanner) urgency else null) } },
-                enabled = draft != null,
-                colors = ButtonDefaults.buttonColors(containerColor = accent.ring, contentColor = accent.ink),
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-            ) { Text(if (fromPlanner) "Send to ${household.doerName}" else "Add") }
-        }
     }
 }
 
@@ -174,7 +191,20 @@ fun DetailSheet(
     onAsk: (String) -> Unit, onDone: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit,
 ) {
     val sw = Palette.category(item.category)
-    BottomSheet(onDismiss) {
+    BottomSheet(onDismiss, footer = {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val canDelete = (viewer == Role.PLANNER) == item.fromPlanner
+        if (canDelete) TextButton(onClick = onDelete) { Text("Delete", color = Palette.Overdue.ink) }
+        OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Close") }
+        if (!item.done && viewer == Role.DOER) {
+            Button(
+                onClick = onDone,
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Doer.ring, contentColor = Palette.Doer.ink),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+            ) { Text("Mark done") }
+        }
+    }
+    }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             IconBubble(categoryIcon(item.category), sw, 52)
             Column {
@@ -213,18 +243,6 @@ fun DetailSheet(
                 ASKS.forEach { q -> Pill(q, selected = false, swatch = Palette.Doer, onClick = { onAsk(q) }) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val canDelete = (viewer == Role.PLANNER) == item.fromPlanner
-            if (canDelete) TextButton(onClick = onDelete) { Text("Delete", color = Palette.Overdue.ink) }
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Close") }
-            if (!item.done && viewer == Role.DOER) {
-                Button(
-                    onClick = onDone,
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Doer.ring, contentColor = Palette.Doer.ink),
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                ) { Text("Mark done") }
-            }
-        }
     }
 }
 
@@ -235,23 +253,24 @@ private val Color_Note = androidx.compose.ui.graphics.Color(0xFFFFF4E8)
 fun InfoSheet(entry: InfoEntry?, onSave: (InfoEntry) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
     var label by remember { mutableStateOf(entry?.label.orEmpty()) }
     var value by remember { mutableStateOf(entry?.value?.takeIf { it != app.dadsidekick.data.INFO_PLACEHOLDER }.orEmpty()) }
-    BottomSheet(onDismiss) {
+    BottomSheet(onDismiss, footer = {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = Palette.Overdue.ink) }
+        OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Cancel") }
+        Button(
+            onClick = {
+                val base = entry ?: InfoEntry(label = "", value = "", sort = 99)
+                onSave(base.copy(label = label.trim(), value = value.trim().ifEmpty { app.dadsidekick.data.INFO_PLACEHOLDER }))
+            },
+            enabled = label.isNotBlank(),
+            colors = ButtonDefaults.buttonColors(containerColor = Palette.Planner.ring, contentColor = Palette.Planner.ink),
+            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+        ) { Text("Save") }
+    }
+    }) {
         Text(if (entry == null) "Add to Need to know" else "Edit Need to know", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(label, { label = it }, label = { Text("What, e.g. Nappies") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value, { value = it }, label = { Text("Detail, e.g. Pampers, size 3") }, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = Palette.Overdue.ink) }
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Cancel") }
-            Button(
-                onClick = {
-                    val base = entry ?: InfoEntry(label = "", value = "", sort = 99)
-                    onSave(base.copy(label = label.trim(), value = value.trim().ifEmpty { app.dadsidekick.data.INFO_PLACEHOLDER }))
-                },
-                enabled = label.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = Palette.Planner.ring, contentColor = Palette.Planner.ink),
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-            ) { Text("Save") }
-        }
     }
 }
 
