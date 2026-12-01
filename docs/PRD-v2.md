@@ -156,7 +156,8 @@ The Android app (version 0.2) now runs the version 2 design on one phone; sharin
 | Mood avatars | Built, with the moods in this PRD; still when the phone's animations are off |
 | Logo and splash | Built: Parentoo logo as the app icon, launch screen, and a one-second branded screen with the tagline |
 | Accessibility | Review done and fixes made (see Accessibility below); to be checked with TalkBack and Accessibility Scanner |
-| Prototype | Tap-through version on GitHub Pages, with sample names |
+| Product page | Built: [ashamnook.github.io/Scatterbraindads](https://ashamnook.github.io/Scatterbraindads/) explains the problem, how it works, features, moods, values and status, with prototype screenshots; sample names only |
+| Prototype | Tap-through version at [/prototype/](https://ashamnook.github.io/Scatterbraindads/prototype/), linked from the product page, with sample names |
 
 **Next:**
 
