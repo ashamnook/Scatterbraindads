@@ -139,6 +139,8 @@ fun AppRoot(vm: AppViewModel) {
         }
     }
 
+    // The sheets are drawn on top of the screen in the same window, so they always fit the phone.
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = Palette.Cream,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -211,6 +213,7 @@ fun AppRoot(vm: AppViewModel) {
             onDismiss = { sheet = null },
         )
         null -> Unit
+    }
     }
 }
 
