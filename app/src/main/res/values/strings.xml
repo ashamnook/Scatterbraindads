@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Dad Sidekick</string>
-    <string name="widget_label">Record to Dad Sidekick</string>
+    <string name="app_name">Parentoo</string>
+    <string name="widget_label">Record to Parentoo</string>
     <string name="widget_description">One tap to record a to-do by voice</string>
 </resources>

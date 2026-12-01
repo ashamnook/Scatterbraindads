@@ -1,7 +1,11 @@
 # Scatterbraindads
 A little helper tool for new dads who are always context switching and sometimes end up forgetting the things  they need to do or be mindful of about their babies.
 
-Tap-through prototype in your browser: https://ashamnook.github.io/Scatterbraindads/ (source in `docs/index.html`, served by GitHub Pages from `main` › `/docs`).
+**Parentoo** (formerly Dad Sidekick).
+
+- Tap-through prototype of version 2 (planner and doer views, mood avatars; sample names): https://ashamnook.github.io/Scatterbraindads/ (source in `docs/index.html`, served by GitHub Pages from `main` › `/docs`)
+- Product requirements: [PRD version 2](docs/PRD-v2.md) (current) and [PRD v1.1](docs/PRD.md)
+- The Android code below is still the base version (single user). Version 2 features are next.
 
 ## Base version (0.1)
 
@@ -21,7 +25,7 @@ Not in this build (coming one at a time, as agreed): sharing with your wife, cal
 3. On the Pixel, turn on developer mode: **Settings > About phone**, tap **Build number** seven times. Then **Settings > System > Developer options > USB debugging** on.
 4. Plug the phone in, tap **Allow** on the phone, pick it in Android Studio's device menu and press the green **Run** button.
 5. Allow notifications when the app asks.
-6. Add the widget: long-press the home screen > **Widgets** > **Dad Sidekick** > drag **Record** onto the screen.
+6. Add the widget: long-press the home screen > **Widgets** > **Parentoo** > drag **Record** onto the screen.
 
 To run the automated checks for the date reader, alert rules and labels: in Android Studio, right-click `app/src/test` > **Run 'Tests in app'** (or `./gradlew test`).
 
