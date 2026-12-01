@@ -46,8 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.Color
 import app.dadsidekick.data.Category
 import app.dadsidekick.data.Household
 import app.dadsidekick.data.InfoEntry
@@ -57,27 +59,40 @@ import app.dadsidekick.data.Role
 import app.dadsidekick.data.Urgency
 
 /**
- * A sheet pinned to the bottom of the screen. [content] scrolls; [footer] (the action buttons)
- * always stays visible at the bottom, above the keyboard and the navigation bar.
+ * A sheet pinned to the bottom of the screen, drawn inside the app's own window (not a separate
+ * dialog window) so it always fits the phone. [content] scrolls; [footer] (the action buttons)
+ * stays visible above the keyboard and the navigation bar. Back or a tap outside closes it.
  */
 @Composable
 fun BottomSheet(onDismiss: () -> Unit, footer: @Composable () -> Unit, content: @Composable () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
-            Surface(
-                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                color = Palette.Card,
-                modifier = Modifier.fillMaxWidth().imePadding(),
-            ) {
-                Column(Modifier.navigationBarsPadding()) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
-                    ) { content() }
-                    HorizontalDivider(color = Palette.Line)
-                    Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { footer() }
-                }
+    BackHandler(onBack = onDismiss)
+    val outside = remember { MutableInteractionSource() }
+    val inside = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.BottomCenter,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0x66000000))
+            .clickable(interactionSource = outside, indication = null, onClick = onDismiss),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            color = Palette.Card,
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = 24.dp)
+                // Taps on the sheet itself must not close it.
+                .clickable(interactionSource = inside, indication = null, onClick = {}),
+        ) {
+            Column(Modifier.navigationBarsPadding().imePadding()) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+                ) { content() }
+                HorizontalDivider(color = Palette.Line)
+                Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { footer() }
             }
         }
     }
