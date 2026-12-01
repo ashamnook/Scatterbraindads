@@ -1,5 +1,12 @@
 <resources>
     <style name="Theme.DadSidekick" parent="android:Theme.Material.Light.NoActionBar" />
 
+    <!-- Shown by Android the moment the app starts: the Parentoo logo on cream. -->
+    <style name="Theme.DadSidekick.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/cream</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_parentoo_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.DadSidekick</item>
+    </style>
+
     <style name="Theme.DadSidekick.Translucent" parent="android:Theme.Translucent.NoTitleBar" />
 </resources>

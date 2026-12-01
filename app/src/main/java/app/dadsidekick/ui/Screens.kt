@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.AssignmentTurnedIn
 import androidx.compose.material.icons.filled.ChildFriendly
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.QuestionAnswer
@@ -63,7 +65,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -142,6 +147,8 @@ fun AppRoot(vm: AppViewModel) {
     // The sheets are drawn on top of the screen in the same window, so they always fit the phone.
     Box(Modifier.fillMaxSize()) {
     Scaffold(
+        // While a sheet is open, TalkBack only sees the sheet.
+        modifier = if (sheet != null) Modifier.clearAndSetSemantics { } else Modifier,
         containerColor = Palette.Cream,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { RoleSwitch(household, state.role, vm::setRole) },
@@ -150,12 +157,19 @@ fun AppRoot(vm: AppViewModel) {
                 if (state.role == Role.PLANNER) {
                     BigButton("Add for ${household.doerName}", Palette.Planner, Icons.Filled.Mic, onClick = { sheet = Sheet.Add() })
                 } else {
-                    BigButton("Record", Palette.Doer, Icons.Filled.Mic, onClick = {
-                        listen { spoken ->
-                            val item = vm.send(vm.draft(spoken, fromPlanner = false), fromPlanner = false, urgency = null)
-                            undoable("Added: ${ItemFactory.summary(item)}") { vm.delete(item.id) }
-                        }
-                    })
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BigButton("Record", Palette.Doer, Icons.Filled.Mic, modifier = Modifier.weight(1f), onClick = {
+                            listen { spoken ->
+                                val item = vm.send(vm.draft(spoken, fromPlanner = false), fromPlanner = false, urgency = null)
+                                undoable("Added: ${ItemFactory.summary(item)}") { vm.delete(item.id) }
+                            }
+                        })
+                        // Not everyone can, or wants to, speak: typing is always one tap away.
+                        IconButton(
+                            onClick = { sheet = Sheet.Add() },
+                            modifier = Modifier.size(72.dp).clip(CircleShape).background(Palette.Doer.tint),
+                        ) { Icon(Icons.Filled.Keyboard, contentDescription = "Type a task", tint = Palette.Doer.ink, modifier = Modifier.size(30.dp)) }
+                    }
                 }
             }
         },
@@ -225,15 +239,17 @@ private fun RoleSwitch(h: Household, role: Role, onRole: (Role) -> Unit) {
         modifier = Modifier.fillMaxWidth().background(Palette.Cream).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text("View as", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-        Pill(h.plannerName, role == Role.PLANNER, Palette.Planner, onClick = { onRole(Role.PLANNER) }, modifier = Modifier.weight(1f))
-        Pill(h.doerName, role == Role.DOER, Palette.Doer, onClick = { onRole(Role.DOER) }, modifier = Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f).selectableGroup()) {
+            Pill(h.plannerName, role == Role.PLANNER, Palette.Planner, onClick = { onRole(Role.PLANNER) }, modifier = Modifier.weight(1f), choiceRole = SemanticsRole.Tab)
+            Pill(h.doerName, role == Role.DOER, Palette.Doer, onClick = { onRole(Role.DOER) }, modifier = Modifier.weight(1f), choiceRole = SemanticsRole.Tab)
+        }
     }
 }
 
 private fun LazyListScope.header(title: String, subtitle: String) {
     item {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Palette.Muted)
         }
     }
@@ -301,9 +317,9 @@ private fun PlannerScreen(
                             Text("“${item.text}” wasn’t done in time", style = MaterialTheme.typography.titleMedium, color = Palette.Overdue.ink)
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Pill("Move to tomorrow", false, Palette.Overdue, onClick = { onMoveTomorrow(item) })
-                            Pill("I’ll do it", false, Palette.Overdue, onClick = { onTakeOver(item) })
-                            Pill("Nudge ${h.doerName} again", false, Palette.Overdue, onClick = { onNudge(item) })
+                            Pill("Move to tomorrow", null, Palette.Overdue, onClick = { onMoveTomorrow(item) })
+                            Pill("I’ll do it", null, Palette.Overdue, onClick = { onTakeOver(item) })
+                            Pill("Nudge ${h.doerName} again", null, Palette.Overdue, onClick = { onNudge(item) })
                         }
                     }
                 }
@@ -323,7 +339,7 @@ private fun PlannerScreen(
         }
         items(open, key = { it.id }) { item ->
             val cat = Palette.category(item.category)
-            CardBox(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).clickable { onOpen(item) }) {
+            CardBox(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).clickable(onClickLabel = "open details") { onOpen(item) }) {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     IconBubble(categoryIcon(item.category), cat)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -365,12 +381,12 @@ private fun PlannerScreen(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card)
-                    .clickable { onInfo(entry) }.heightIn(min = 56.dp).padding(horizontal = 16.dp),
+                    .clickable(onClickLabel = "edit") { onInfo(entry) }.heightIn(min = 56.dp).padding(horizontal = 16.dp),
             ) {
                 Text(entry.label, style = MaterialTheme.typography.bodyLarge, color = Palette.Muted, modifier = Modifier.weight(1f))
                 Text(entry.value, style = MaterialTheme.typography.titleMedium, color = if (entry.value == INFO_PLACEHOLDER) Palette.Muted else Palette.Ink)
                 Spacer(Modifier.width(8.dp))
-                Icon(Icons.Filled.Edit, contentDescription = "Edit ${entry.label}", tint = Palette.Muted, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Edit, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(18.dp))
             }
         }
         item {
@@ -401,11 +417,11 @@ private fun QuestionCard(item: Item, onAnswer: (Item, String) -> Unit) {
             Text("“$question”", style = MaterialTheme.typography.titleLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 (ANSWERS[question] ?: listOf("Yes", "No")).forEach { a ->
-                    Pill(a, false, Palette.Planner, onClick = { onAnswer(item, a) })
+                    Pill(a, null, Palette.Planner, onClick = { onAnswer(item, a) })
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(typed, { typed = it }, placeholder = { Text("Or type a reply") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(typed, { typed = it }, label = { Text("Or type a reply") }, singleLine = true, modifier = Modifier.weight(1f))
                 IconButton(onClick = { if (typed.isNotBlank()) onAnswer(item, typed.trim()) }, enabled = typed.isNotBlank()) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send reply", tint = Palette.Planner.ink)
                 }
@@ -463,7 +479,7 @@ private fun DoerScreen(
         item {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp).selectableGroup(),
             ) {
                 Pill("All", filter == null, Swatch(Color(0xFFF1EBE3), Palette.Ink), onClick = { filter = null })
                 Category.entries.forEach { c ->
@@ -502,11 +518,11 @@ private fun DoerCard(item: Item, state: UiState, h: Household, onTick: (Item) ->
     }
     CardBox(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 80.dp).padding(horizontal = 8.dp)) {
-            TickCircle(cat.ring, "Mark done: ${item.text}") { onTick(item) }
+            TickCircle(cat.ink, "Mark done: ${item.text}") { onTick(item) }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onOpen(item) }
-                    .semantics { contentDescription = "Open ${item.text}" }.padding(vertical = 10.dp, horizontal = 4.dp),
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "open details") { onOpen(item) }
+                    .padding(vertical = 10.dp, horizontal = 4.dp),
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(item.text, style = MaterialTheme.typography.titleMedium)

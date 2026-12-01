@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -119,7 +121,10 @@ fun OverdueTag(label: String) {
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.titleLarge, modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp))
+    Text(
+        text, style = MaterialTheme.typography.titleLarge,
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp).semantics { heading() },
+    )
 }
 
 @Composable
@@ -142,29 +147,38 @@ fun CardBox(modifier: Modifier = Modifier, background: Color = Palette.Card, con
     ) { content() }
 }
 
-/** A pill you can select; selection is shown by fill and a bold label, not colour alone. */
+/**
+ * A rounded pill. With [selected] set it is a choice (radio button, or a tab via [choiceRole]) and
+ * its group should use Modifier.selectableGroup(); with [selected] null it is a plain action button.
+ * Selection shows as fill plus a strong border, not colour alone. At least 48dp tall.
+ */
 @Composable
 fun Pill(
-    text: String, selected: Boolean, swatch: Swatch, onClick: () -> Unit,
-    icon: ImageVector? = null, modifier: Modifier = Modifier,
+    text: String, selected: Boolean?, swatch: Swatch, onClick: () -> Unit,
+    icon: ImageVector? = null, modifier: Modifier = Modifier, choiceRole: SemanticsRole = SemanticsRole.RadioButton,
 ) {
+    val on = selected == true
+    val interaction = if (selected == null) {
+        Modifier.clickable(role = SemanticsRole.Button, onClick = onClick)
+    } else {
+        Modifier.selectable(selected = on, role = choiceRole, onClick = onClick)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
-            .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(if (selected) swatch.tint else Palette.Card)
-            .border(2.dp, if (selected) swatch.ink else Palette.Line, RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
-            .semantics { role = SemanticsRole.Button; this.selected = selected }
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (on) swatch.tint else Palette.Card)
+            .border(2.dp, if (on) swatch.ink else Palette.Edge, RoundedCornerShape(24.dp))
+            .then(interaction)
             .padding(horizontal = 14.dp),
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = swatch.ink, modifier = Modifier.size(18.dp))
         Text(
             text,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) swatch.ink else Palette.Ink,
+            color = if (on) swatch.ink else Palette.Ink,
         )
     }
 }
@@ -176,7 +190,7 @@ fun BigButton(text: String, swatch: Swatch, icon: ImageVector, onClick: () -> Un
         shape = RoundedCornerShape(36.dp),
         colors = ButtonDefaults.buttonColors(containerColor = swatch.ring, contentColor = swatch.ink),
         contentPadding = PaddingValues(horizontal = 24.dp),
-        modifier = modifier.fillMaxWidth().height(72.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 72.dp),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
         Spacer(Modifier.width(12.dp))
@@ -193,7 +207,7 @@ fun TickCircle(ring: Color, label: String, onTick: () -> Unit) {
             .size(48.dp)
             .clip(CircleShape)
             .clickable(onClick = onTick)
-            .semantics { contentDescription = label; role = SemanticsRole.Checkbox },
+            .semantics { contentDescription = label; role = SemanticsRole.Button },
     ) {
         Box(Modifier.size(28.dp).clip(CircleShape).background(Palette.Card).border(3.dp, ring, CircleShape))
     }
@@ -246,7 +260,11 @@ fun MoodRow(moods: List<Mood>, actionFor: (Mood) -> Pair<String, () -> Unit>?) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.width(300.dp).clip(RoundedCornerShape(24.dp)).background(sw.tint).padding(14.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.semantics(mergeDescendants = true) {},
+                ) {
                     Box(Modifier.size(92.dp).clip(CircleShape).background(Palette.Card), contentAlignment = Alignment.Center) {
                         AvatarFace(mood.person, mood.face, mood.name)
                     }

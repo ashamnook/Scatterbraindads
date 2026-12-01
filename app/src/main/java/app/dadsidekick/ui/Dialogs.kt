@@ -47,8 +47,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import app.dadsidekick.data.Category
 import app.dadsidekick.data.Household
@@ -64,16 +69,15 @@ import app.dadsidekick.data.Urgency
  * stays visible above the keyboard and the navigation bar. Back or a tap outside closes it.
  */
 @Composable
-fun BottomSheet(onDismiss: () -> Unit, footer: @Composable () -> Unit, content: @Composable () -> Unit) {
+fun BottomSheet(title: String, onDismiss: () -> Unit, footer: @Composable () -> Unit, content: @Composable () -> Unit) {
     BackHandler(onBack = onDismiss)
-    val outside = remember { MutableInteractionSource() }
-    val inside = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.BottomCenter,
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0x66000000))
-            .clickable(interactionSource = outside, indication = null, onClick = onDismiss),
+            // Tap outside to close. Not a TalkBack element: Back and the Cancel/Close button do the same.
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
     ) {
         Surface(
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
@@ -83,7 +87,9 @@ fun BottomSheet(onDismiss: () -> Unit, footer: @Composable () -> Unit, content: 
                 .statusBarsPadding()
                 .padding(top = 24.dp)
                 // Taps on the sheet itself must not close it.
-                .clickable(interactionSource = inside, indication = null, onClick = {}),
+                .pointerInput(Unit) { detectTapGestures { } }
+                // TalkBack announces the sheet and keeps its reading inside it.
+                .semantics { paneTitle = title; isTraversalGroup = true },
         ) {
             Column(Modifier.navigationBarsPadding().imePadding()) {
                 Column(
@@ -123,7 +129,8 @@ fun AddSheet(
     val category = categoryOverride ?: draft?.category ?: if (fromPlanner) Category.OTHERS else Category.ME
     val accent = if (fromPlanner) Palette.Planner else Palette.Doer
 
-    BottomSheet(onDismiss, footer = {
+    val title = if (fromPlanner) "What does ${household.doerName} need to do?" else "What needs doing, and when?"
+    BottomSheet(title, onDismiss, footer = {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Cancel") }
         Button(
@@ -134,10 +141,7 @@ fun AddSheet(
         ) { Text(if (fromPlanner) "Send to ${household.doerName}" else "Add") }
     }
     }) {
-        Text(
-            if (fromPlanner) "What does ${household.doerName} need to do?" else "What needs doing, and when?",
-            style = MaterialTheme.typography.titleLarge,
-        )
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = text, onValueChange = { text = it },
@@ -165,7 +169,7 @@ fun AddSheet(
         }
 
         Text("For", style = MaterialTheme.typography.labelLarge, color = Palette.Muted)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
             Category.entries.forEach { c ->
                 Pill(
                     categoryLabel(c, viewer, household).replaceFirstChar { it.uppercase() },
@@ -177,7 +181,7 @@ fun AddSheet(
 
         if (fromPlanner) {
             Text("How urgent?", style = MaterialTheme.typography.labelLarge, color = Palette.Muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
                 Urgency.entries.forEach { u ->
                     Pill(urgencyLabel(u), selected = u == urgency, swatch = Palette.urgency(u), onClick = { urgency = u }, modifier = Modifier.weight(1f))
                 }
@@ -206,7 +210,7 @@ fun DetailSheet(
     onAsk: (String) -> Unit, onDone: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit,
 ) {
     val sw = Palette.category(item.category)
-    BottomSheet(onDismiss, footer = {
+    BottomSheet(item.text, onDismiss, footer = {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         val canDelete = (viewer == Role.PLANNER) == item.fromPlanner
         if (canDelete) TextButton(onClick = onDelete) { Text("Delete", color = Palette.Overdue.ink) }
@@ -223,7 +227,7 @@ fun DetailSheet(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             IconBubble(categoryIcon(item.category), sw, 52)
             Column {
-                Text(item.text, style = MaterialTheme.typography.headlineMedium.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize))
+                Text(item.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                 val who = when {
                     viewer == Role.DOER && item.fromPlanner -> "From ${household.plannerName}"
                     viewer == Role.PLANNER && item.fromPlanner -> "Sent to ${household.doerName}"
@@ -255,7 +259,7 @@ fun DetailSheet(
         if (viewer == Role.DOER && item.fromPlanner && !item.done) {
             Text("Ask ${household.plannerName}", style = MaterialTheme.typography.labelLarge, color = Palette.Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ASKS.forEach { q -> Pill(q, selected = false, swatch = Palette.Doer, onClick = { onAsk(q) }) }
+                ASKS.forEach { q -> Pill(q, selected = null, swatch = Palette.Doer, onClick = { onAsk(q) }) }
             }
         }
     }
@@ -268,7 +272,7 @@ private val Color_Note = androidx.compose.ui.graphics.Color(0xFFFFF4E8)
 fun InfoSheet(entry: InfoEntry?, onSave: (InfoEntry) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
     var label by remember { mutableStateOf(entry?.label.orEmpty()) }
     var value by remember { mutableStateOf(entry?.value?.takeIf { it != app.dadsidekick.data.INFO_PLACEHOLDER }.orEmpty()) }
-    BottomSheet(onDismiss, footer = {
+    BottomSheet(if (entry == null) "Add to Need to know" else "Edit Need to know", onDismiss, footer = {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = Palette.Overdue.ink) }
         OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Cancel") }
@@ -283,7 +287,7 @@ fun InfoSheet(entry: InfoEntry?, onSave: (InfoEntry) -> Unit, onDelete: (() -> U
         ) { Text("Save") }
     }
     }) {
-        Text(if (entry == null) "Add to Need to know" else "Edit Need to know", style = MaterialTheme.typography.titleLarge)
+        Text(if (entry == null) "Add to Need to know" else "Edit Need to know", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         OutlinedTextField(label, { label = it }, label = { Text("What, e.g. Nappies") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value, { value = it }, label = { Text("Detail, e.g. Pampers, size 3") }, modifier = Modifier.fillMaxWidth())
     }
@@ -300,7 +304,7 @@ fun SetupScreen(onSave: (Household) -> Unit) {
         modifier = Modifier.fillMaxSize().background(Palette.Cream).verticalScroll(rememberScrollState()).padding(24.dp),
     ) {
         Spacer(Modifier.size(24.dp))
-        Text("Welcome to Parentoo", style = MaterialTheme.typography.headlineMedium)
+        Text("Welcome to Parentoo", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text(
             "One of you plans, one of you does, and Parentoo keeps you both in sync. Who's who?",
             style = MaterialTheme.typography.bodyLarge, color = Palette.Muted,
