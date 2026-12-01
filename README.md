@@ -1,7 +1,7 @@
 # Scatterbraindads
 A little helper tool for new dads who are always context switching and sometimes end up forgetting the things  they need to do or be mindful of about their babies.
 
-Prototype to tap through on a phone: https://claude.ai/artifact/9TcVf9CmekjEDtpoVStV9K
+Tap-through prototype in your browser: https://ashamnook.github.io/Scatterbraindads/ (source in `docs/index.html`, served by GitHub Pages from `main` › `/docs`).
 
 ## Base version (0.1)
 

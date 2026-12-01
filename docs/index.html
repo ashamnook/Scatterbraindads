@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E8ECE9">
+<title>Dad Sidekick: tap-through prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #D5DBD7; }
+  body { font-family: Inter, system-ui, sans-serif; color: #1A1F1C; -webkit-tap-highlight-color: transparent; }
+  button { font-family: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1D5FA8; outline-offset: 2px; }
+  .phone { position: relative; max-width: 480px; height: 100vh; height: 100dvh; margin: 0 auto; overflow: hidden; background: #F6F7F5; }
+  @media (min-width: 600px) and (min-height: 760px) {
+    body { display: flex; align-items: center; justify-content: center; }
+    .phone { width: 390px; height: 844px; max-height: calc(100dvh - 32px); border-radius: 32px; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+  }
+  .bar { position: absolute; top: 0; left: 0; right: 0; height: 56px; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #E8ECE9; }
+  .bar .label { font-size: 12px; font-weight: 600; color: #4A524E; margin-right: 4px; }
+  .pill { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #9AA39E; background: transparent; color: #1A1F1C; font-size: 14px; font-weight: 500; }
+  .pill.on { border-color: #1A1F1C; background: #1A1F1C; color: #fff; font-weight: 600; }
+  .scroll { position: absolute; top: 56px; left: 0; right: 0; bottom: 112px; overflow-y: auto; }
+  h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.5px; }
+  .date { margin: 4px 0 0; font-size: 15px; color: #4A524E; }
+  .chips { display: flex; gap: 6px; padding: 8px 16px 4px; overflow-x: auto; }
+  .chip { min-height: 44px; flex-shrink: 0; padding: 0 14px; border-radius: 22px; border: 2px solid; font-size: 15px; font-weight: 500; color: #1A1F1C; display: flex; align-items: center; gap: 6px; }
+  .chip.on { color: #fff; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 5px; display: block; }
+  .list { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 16px; }
+  .row { display: flex; align-items: center; gap: 4px; min-height: 68px; border-radius: 16px; }
+  .tick { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: none; background: transparent; padding: 0; }
+  .ring { width: 24px; height: 24px; border-radius: 12px; border: 2px solid; background: #fff; display: block; }
+  .body { flex: 1; min-width: 0; min-height: 56px; display: flex; flex-direction: column; justify-content: center; gap: 4px; border: none; background: transparent; text-align: left; padding: 8px 8px 8px 0; color: inherit; }
+  .title { font-size: 17px; font-weight: 500; }
+  .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 12px; font-weight: 600; color: #fff; border-radius: 10px; padding: 2px 8px; }
+  .due { font-size: 14px; color: #4A524E; }
+  .overdue { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: #B3261E; }
+  .empty { margin: 32px 24px; font-size: 17px; line-height: 1.5; color: #4A524E; }
+  .recordbar { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: #EEF1EF; display: flex; align-items: center; padding: 0 16px; }
+  .record { width: 100%; height: 72px; border-radius: 36px; border: none; background: #0F5C52; color: #fff; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 22px; font-weight: 600; }
+  .snack { position: absolute; left: 12px; right: 12px; bottom: 124px; z-index: 6; min-height: 56px; border-radius: 12px; background: #2B312E; color: #F2F4F3; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; }
+  .snack span { flex: 1; font-size: 15px; line-height: 1.35; }
+  .snack button { min-height: 44px; min-width: 64px; padding: 0 12px; border: none; border-radius: 8px; background: transparent; color: #8FE0D3; font-size: 15px; font-weight: 700; }
+  .launcher { position: absolute; top: 56px; left: 0; right: 0; bottom: 0; background: #C9D6CF; display: flex; flex-direction: column; align-items: center; padding: 48px 24px 0; }
+  .clock { font-size: 64px; font-weight: 300; color: #18201C; letter-spacing: -1px; }
+  .widget { margin-top: 56px; width: 220px; height: 72px; border-radius: 36px; border: none; background: #0F5C52; color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; }
+  .apps { margin-top: auto; margin-bottom: 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; width: 100%; }
+  .apps > * { height: 56px; border-radius: 28px; background: #E9EFEB; border: none; }
+  .apps .me { background: #0F5C52; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .toast { position: absolute; left: 24px; right: 24px; bottom: 140px; z-index: 6; border-radius: 22px; background: #2B312E; color: #F2F4F3; padding: 12px 18px; font-size: 15px; text-align: center; }
+  .scrim { position: absolute; inset: 0; z-index: 10; background: rgba(16,20,18,.55); display: flex; }
+  .sheet { margin-top: auto; width: 100%; background: #fff; border-radius: 28px 28px 0 0; padding: 28px 20px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; max-height: 100%; overflow-y: auto; }
+  .mic { position: relative; width: 80px; height: 80px; }
+  .mic .ring2 { position: absolute; inset: 0; border-radius: 40px; background: #0F5C52; animation: pulse 1.4s ease-out infinite; }
+  .mic .core { position: relative; width: 80px; height: 80px; border-radius: 40px; background: #0F5C52; color: #fff; display: flex; align-items: center; justify-content: center; }
+  @keyframes pulse { 0% { transform: scale(1); opacity: .55 } 100% { transform: scale(1.9); opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) { .mic .ring2 { animation: none; opacity: 0; } }
+  .phrase { min-height: 48px; width: 100%; border-radius: 12px; border: 1px solid #C5CCC8; background: #F6F7F5; color: #1A1F1C; font-size: 16px; text-align: left; padding: 10px 14px; }
+  .textbtn { min-height: 44px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #0F5C52; font-size: 15px; font-weight: 600; }
+  .dialog { margin: auto 20px; width: 100%; background: #fff; border-radius: 24px; padding: 24px 20px 12px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100% - 40px); overflow-y: auto; }
+  .dialog label, .dialog .small { font-size: 13px; font-weight: 600; color: #4A524E; }
+  .dialog input { height: 52px; border-radius: 10px; border: 1px solid #8C9590; padding: 0 14px; font-size: 17px; font-family: inherit; color: #1A1F1C; }
+  .notif { position: absolute; top: 68px; left: 10px; right: 10px; z-index: 12; border: none; border-radius: 20px; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.22); padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; text-align: left; color: inherit; }
+  .notif .icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 18px; background: #0F5C52; color: #fff; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<main class="phone" id="app" aria-live="polite"></main>
+
+<script>
+(function () {
+  'use strict';
+
+  var MIC = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>';
+  var WARN = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>';
+  var CLOCK = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>';
+
+  var CATS = ['Baby', 'Partner', 'Me', 'Others'];
+  // Strong colour for tags and selected chips (white text passes 4.5:1); light tint for rows.
+  var COLOURS = {
+    All: { color: '#1A1F1C', tint: '#FFFFFF' },
+    Baby: { color: '#1D5FA8', tint: '#E7F0FB' },
+    Partner: { color: '#A3356F', tint: '#FAE9F2' },
+    Me: { color: '#A14E00', tint: '#FDF0E2' },
+    Others: { color: '#4A6A1C', tint: '#EEF4E3' }
+  };
+
+  var PHRASES = [
+    { say: 'Call mum at 7', text: 'Call mum', cat: 'Others', label: 'Today 7pm', sort: 2.5 },
+    { say: 'Pick up her prescription tomorrow at 10am', text: 'Pick up her prescription', cat: 'Partner', label: 'Tomorrow 10am', sort: 2.7 },
+    { say: 'Gym tomorrow morning', text: 'Gym', cat: 'Me', label: 'Tomorrow 9am', sort: 2.8 },
+    { say: 'Nappies by Friday', text: 'Nappies', cat: 'Baby', label: 'Fri', sort: 4.5 },
+    { say: 'Book the 6 week check on the 5th of January', text: 'Book the 6 week check', cat: 'Baby', label: 'Tue 5 Jan', sort: 6 }
+  ];
+
+  var state = {
+    view: 'app', filter: 'All', listening: false, source: 'app',
+    snack: null, toast: null, alert: false, edit: null, counter: 0,
+    items: [
+      { id: 's1', text: 'Book health visitor', cat: 'Baby', label: 'Yesterday', overdue: true, sort: 1 },
+      { id: 's2', text: 'Charge the car', cat: 'Me', label: 'Today', sort: 2 },
+      { id: 's3', text: 'Physio', cat: 'Me', label: 'Thu 3pm', sort: 3 },
+      { id: 's4', text: 'Order wipes', cat: 'Baby', label: 'Fri', sort: 4 },
+      { id: 's6', text: 'Book her a massage', cat: 'Partner', label: 'Sat', sort: 5 },
+      { id: 's5', text: 'Reply to Sam about Saturday', cat: 'Others', label: null, sort: 100 }
+    ]
+  };
+  var snackTimer, toastTimer;
+  var root = document.getElementById('app');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function summary(it) { return it.label ? it.text + ' · ' + it.label : it.text; }
+  function forWord(cat) { return cat === 'Me' ? 'me' : cat.toLowerCase(); }
+  function find(id) { return state.items.filter(function (x) { return x.id === id; })[0]; }
+  function sorted() { return state.items.slice().sort(function (a, b) { return a.sort - b.sort; }); }
+
+  function set(patch) { for (var k in patch) state[k] = patch[k]; render(); }
+  function flashSnack(s) {
+    clearTimeout(snackTimer);
+    set({ snack: s });
+    snackTimer = setTimeout(function () { set({ snack: null }); }, 5000);
+  }
+  function flashToast(t) {
+    clearTimeout(toastTimer);
+    set({ toast: t });
+    toastTimer = setTimeout(function () { set({ toast: null }); }, 3000);
+  }
+
+  function chip(name, on, action) {
+    var c = COLOURS[name];
+    if (on) {
+      return '<button class="chip on" aria-pressed="true" data-action="' + action + '" data-value="' + name +
+        '" style="border-color:' + c.color + ';background:' + c.color + '">' + name + '</button>';
+    }
+    return '<button class="chip" aria-pressed="false" data-action="' + action + '" data-value="' + name +
+      '" style="border-color:' + c.color + ';background:' + c.tint + '"><span class="dot" aria-hidden="true" style="background:' +
+      c.color + '"></span>' + name + '</button>';
+  }
+
+  function renderApp() {
+    var shown = sorted().filter(function (it) { return state.filter === 'All' || it.cat === state.filter; });
+    var h = '<div class="scroll"><div style="padding:24px 20px 8px"><h1>To do</h1><p class="date">Tuesday 1 December</p></div>';
+    h += '<div class="chips" role="group" aria-label="Show to-dos for">' +
+      ['All'].concat(CATS).map(function (n) { return chip(n, state.filter === n, 'filter'); }).join('') + '</div>';
+    if (!shown.length) {
+      h += '<p class="empty">' + (state.filter === 'All'
+        ? 'Nothing to do right now. Tap Record and say what’s on your mind, like “physio Thursday 3pm”.'
+        : 'Nothing for ' + (state.filter === 'Me' ? 'you' : state.filter.toLowerCase()) + ' right now.') + '</p>';
+    }
+    h += '<div class="list">' + shown.map(function (it) {
+      var c = COLOURS[it.cat];
+      var due = '';
+      if (it.label && it.overdue) due = '<span class="overdue">' + WARN + 'Overdue · ' + esc(it.label) + '</span>';
+      else if (it.label) due = '<span class="due">' + esc(it.label) + '</span>';
+      return '<div class="row" style="background:' + c.tint + '">' +
+        '<button class="tick" data-action="tick" data-id="' + it.id + '" aria-label="Mark done: ' + esc(it.text) + '">' +
+        '<span class="ring" style="border-color:' + c.color + '"></span></button>' +
+        '<button class="body" data-action="open" data-id="' + it.id + '" aria-label="Edit ' + esc(it.text) + '">' +
+        '<span class="title">' + esc(it.text) + '</span>' +
+        '<span class="meta"><span class="tag" style="background:' + c.color + '">For ' + forWord(it.cat) + '</span>' + due + '</span>' +
+        '</button></div>';
+    }).join('') + '</div></div>';
+    h += '<div class="recordbar"><button class="record" data-action="listen" data-value="app">' + MIC + 'Record</button></div>';
+    if (state.snack) {
+      h += '<div class="snack" role="status"><span>' + esc(state.snack.text) + '</span><button data-action="snack">' +
+        state.snack.action + '</button></div>';
+    }
+    return h;
+  }
+
+  function renderLauncher() {
+    var h = '<div class="launcher"><div class="clock">11:52</div><div style="font-size:16px;color:#2C3531;margin-top:2px">Tuesday 1 December</div>' +
+      '<button class="widget" data-action="listen" data-value="widget">' + MIC + 'Record</button>' +
+      '<p style="margin:10px 0 0;font-size:13px;color:#2C3531">The widget: one tap, then talk</p>' +
+      '<div class="apps"><div aria-hidden="true"></div><div aria-hidden="true"></div><div aria-hidden="true"></div>' +
+      '<button class="me" data-action="view" data-value="app" aria-label="Open Dad Sidekick">' + MIC + '</button></div></div>';
+    if (state.toast) h += '<div class="toast" role="status">' + esc(state.toast) + '</div>';
+    return h;
+  }
+
+  function renderListening() {
+    return '<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Listening">' +
+      '<div class="mic"><span class="ring2" aria-hidden="true"></span><span class="core">' + MIC + '</span></div>' +
+      '<div style="font-size:20px;font-weight:600">What needs doing, and when?</div>' +
+      '<div style="font-size:13px;color:#4A524E">Prototype: tap a phrase to “say” it</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;width:100%">' +
+      PHRASES.map(function (p, i) { return '<button class="phrase" data-action="say" data-value="' + i + '">“' + esc(p.say) + '”</button>'; }).join('') +
+      '</div><button class="textbtn" data-action="stop">Cancel</button></div></div>';
+  }
+
+  function renderEdit() {
+    var e = state.edit;
+    var dueText = e.label ? (e.overdue ? 'Overdue · ' : 'Due ') + e.label : 'No due date';
+    return '<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="edit-title">' +
+      '<div id="edit-title" style="font-size:22px;font-weight:600">Edit</div>' +
+      '<label for="edit-text">What</label><input id="edit-text" value="' + esc(e.text) + '" style="margin-top:-6px">' +
+      '<div class="small">For</div><div role="group" aria-label="Who it’s for" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:-6px">' +
+      CATS.map(function (n) { return chip(n, e.cat === n, 'editcat'); }).join('') + '</div>' +
+      '<div style="font-size:16px">' + esc(dueText) + '</div>' +
+      '<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="textbtn" data-action="picker">Date</button>' +
+      '<button class="textbtn" data-action="picker">Time</button>' +
+      (e.label ? '<button class="textbtn" data-action="clear">Clear</button>' : '') + '</div>' +
+      (e.note ? '<div style="font-size:13px;color:#4A524E;margin-top:-6px">In the real app this opens Android’s date or time picker.</div>' : '') +
+      '<div style="display:flex;justify-content:flex-end;gap:4px"><button class="textbtn" style="color:#B3261E;margin-right:auto" data-action="delete">Delete</button>' +
+      '<button class="textbtn" data-action="close">Cancel</button>' +
+      '<button class="textbtn" style="background:#0F5C52;color:#fff;border-radius:22px;padding:0 18px" data-action="save">Save</button></div>' +
+      '</div></div>';
+  }
+
+  function renderAlert() {
+    var next = sorted().filter(function (x) { return x.label && !x.overdue; })[0];
+    return '<button class="notif" data-action="alertopen"><span class="icon">' + CLOCK + '</span>' +
+      '<span style="display:flex;flex-direction:column;gap:2px;min-width:0">' +
+      '<span style="font-size:12px;color:#4A524E">Dad Sidekick · now</span>' +
+      '<span style="font-size:16px;font-weight:600">' + esc(next ? summary(next) : 'Nothing due soon') + '</span>' +
+      '<span style="font-size:14px;color:#2C3531">' + (next ? 'Due soon. Tap to tick it off or change it.' : 'You wouldn’t get an alert today.') + '</span>' +
+      '<span style="font-size:12px;color:#4A524E;margin-top:4px">At most one alert a day, never 9pm–7am</span></span></button>';
+  }
+
+  function render() {
+    var h = '<div class="bar" role="toolbar" aria-label="Prototype controls"><span class="label">Prototype</span>' +
+      '<button class="pill' + (state.view === 'app' ? ' on' : '') + '" data-action="view" data-value="app">App</button>' +
+      '<button class="pill' + (state.view === 'widget' ? ' on' : '') + '" data-action="view" data-value="widget">Widget</button>' +
+      '<button class="pill" data-action="alert">Alert</button></div>';
+    h += state.view === 'app' ? renderApp() : renderLauncher();
+    if (state.listening) h += renderListening();
+    if (state.edit) h += renderEdit();
+    if (state.alert) h += renderAlert();
+    root.innerHTML = h;
+  }
+
+  function openEdit(it) {
+    clearTimeout(snackTimer);
+    set({ snack: null, edit: { id: it.id, text: it.text, cat: it.cat, label: it.label, overdue: !!it.overdue, note: false } });
+    var input = document.getElementById('edit-text');
+    if (input) input.focus();
+  }
+
+  root.addEventListener('input', function (ev) {
+    if (ev.target.id === 'edit-text' && state.edit) state.edit.text = ev.target.value; // no re-render: keeps the cursor
+  });
+
+  root.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-action]');
+    if (!b) return;
+    var a = b.getAttribute('data-action'), v = b.getAttribute('data-value'), id = b.getAttribute('data-id');
+    var it;
+    switch (a) {
+      case 'view': clearTimeout(snackTimer); set({ view: v, snack: null, toast: null }); break;
+      case 'alert': set({ alert: true }); break;
+      case 'alertopen': set({ alert: false, view: 'app' }); break;
+      case 'filter': set({ filter: v }); break;
+      case 'listen': set({ listening: true, source: v, snack: null, toast: null }); break;
+      case 'stop': set({ listening: false }); break;
+      case 'say':
+        var p = PHRASES[+v];
+        state.counter += 1;
+        it = { id: 'a' + state.counter, text: p.text, cat: p.cat, label: p.label, sort: p.sort + state.counter / 1000 };
+        state.items.push(it);
+        state.listening = false;
+        if (state.source === 'widget') flashToast('Added: ' + summary(it));
+        else flashSnack({ text: 'Added: ' + summary(it), action: 'Edit', run: function () { openEdit(it); } });
+        break;
+      case 'tick':
+        it = find(id);
+        state.items = state.items.filter(function (x) { return x.id !== id; });
+        flashSnack({ text: 'Done: ' + it.text, action: 'Undo', run: function () {
+          clearTimeout(snackTimer); state.items.push(it); set({ snack: null });
+        } });
+        break;
+      case 'snack': if (state.snack) state.snack.run(); break;
+      case 'open': openEdit(find(id)); break;
+      case 'editcat': state.edit.cat = v; render(); break;
+      case 'picker': state.edit.note = true; render(); break;
+      case 'clear': state.edit.label = null; state.edit.overdue = false; render(); break;
+      case 'close': set({ edit: null }); break;
+      case 'delete':
+        var delId = state.edit.id;
+        state.items = state.items.filter(function (x) { return x.id !== delId; });
+        set({ edit: null });
+        break;
+      case 'save':
+        var e = state.edit;
+        state.items = state.items.map(function (x) {
+          if (x.id !== e.id) return x;
+          return { id: x.id, text: e.text.trim() || x.text, cat: e.cat, label: e.label,
+            overdue: e.label ? x.overdue : false, sort: e.label ? x.sort : 100 + x.sort };
+        });
+        set({ edit: null });
+        break;
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
