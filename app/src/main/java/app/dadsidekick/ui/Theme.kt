@@ -21,6 +21,8 @@ object Palette {
     val Ink = Color(0xFF2B2A33)
     val Muted = Color(0xFF6B6A75)
     val Line = Color(0xFFEFE5D9)
+    /** Outline for controls: 3.5:1 on white, so the shape of a button is visible. */
+    val Edge = Color(0xFF8F877D)
     val Done = Swatch(Color(0xFFDDF2DC), Color(0xFF2F6A2A))
     val Overdue = Swatch(Color(0xFFFFE1DA), Color(0xFF9A3324))
 
