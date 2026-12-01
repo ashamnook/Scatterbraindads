@@ -3,42 +3,60 @@ package app.dadsidekick.alerts
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.dadsidekick.DadSidekickApp
+import app.dadsidekick.data.HouseholdStore
+import app.dadsidekick.logic.NudgePlanner
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
-/** Checks roughly once an hour whether today's one deadline alert is due. */
+/** Checks about once an hour (and right after something urgent is added) who needs reminding. */
 class AlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val repo = (applicationContext as DadSidekickApp).items
-        val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val lastDay = prefs.getString(KEY_LAST_DAY, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val ctx = applicationContext
+        val household = HouseholdStore(ctx).load() ?: return Result.success()
+        val repo = (ctx as DadSidekickApp).items
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val today = LocalDate.now().toString()
+        val sentToday = if (prefs.getString(KEY_DAY, null) == today) prefs.getInt(KEY_COUNT, 0) else 0
 
-        val now = LocalDateTime.now()
-        val nowMillis = System.currentTimeMillis()
-        val picks = AlertPlanner.pick(repo.openItems(), nowMillis, now.toLocalDate(), now.toLocalTime(), lastDay)
-        if (picks.isEmpty() || !Notifications.canPost(applicationContext)) return Result.success()
+        val now = System.currentTimeMillis()
+        val plan = NudgePlanner.plan(repo.allItems(), now, LocalDateTime.now().toLocalTime(), sentToday)
+        if (!Notifications.canPost(ctx)) return Result.success()
 
-        Notifications.showDeadline(applicationContext, picks, now)
-        repo.markAlerted(picks.map { it.id }, nowMillis)
-        prefs.edit().putString(KEY_LAST_DAY, now.toLocalDate().toString()).apply()
+        if (plan.doerNudges.isNotEmpty()) {
+            Notifications.showDoerNudge(ctx, plan.doerNudges, household)
+            plan.doerNudges.forEach { repo.markNudged(it.id, now) }
+            prefs.edit().putString(KEY_DAY, today).putInt(KEY_COUNT, sentToday + plan.doerNudges.size).apply()
+        }
+        plan.plannerPrompts.forEach {
+            Notifications.showPlannerMissed(ctx, it, household)
+            repo.markMissedPrompted(it.id)
+        }
         return Result.success()
     }
 
     companion object {
-        private const val PREFS = "alerts"
-        private const val KEY_LAST_DAY = "last_alert_day"
-        private const val WORK_NAME = "deadline-alerts"
+        private const val PREFS = "nudges"
+        private const val KEY_DAY = "day"
+        private const val KEY_COUNT = "count"
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<AlertWorker>(1, TimeUnit.HOURS).build()
             WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+                .enqueueUniquePeriodicWork("nudges", ExistingPeriodicWorkPolicy.UPDATE, request)
+        }
+
+        /** A check a few seconds from now, e.g. after an urgent item is added. */
+        fun checkSoon(context: Context) {
+            val request = OneTimeWorkRequestBuilder<AlertWorker>().setInitialDelay(5, TimeUnit.SECONDS).build()
+            WorkManager.getInstance(context).enqueueUniqueWork("nudges-now", ExistingWorkPolicy.REPLACE, request)
         }
     }
 }
