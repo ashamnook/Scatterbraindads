@@ -5,7 +5,16 @@ A little helper tool for new dads who are always context switching and sometimes
 
 - Tap-through prototype of version 2 (planner and doer views, mood avatars; sample names): https://ashamnook.github.io/Scatterbraindads/ (source in `docs/index.html`, served by GitHub Pages from `main` › `/docs`)
 - Product requirements: [PRD version 2](docs/PRD-v2.md) (current) and [PRD v1.1](docs/PRD.md)
-- The Android code below is still the base version (single user). Version 2 features are next.
+- The Android app now has the version 2 design on one phone: both views (switch at the top), mood avatars, urgency-based nudges (max 3 a day, quiet 9pm–7am), questions and answers, Need to know, and a prompt to the planner when an urgent deadline is missed. Sharing between two phones is next.
+
+## Version 2 on one phone (0.2)
+
+- **First launch** asks for the planner's, the doer's and the baby's names. They stay on the phone; none are in the code.
+- **View as** at the top switches between the planner's dashboard and the doer's list, so you can test the whole loop on one phone.
+- **Planner:** Add (speak or type), pick urgency and category, see what's with the doer, answer questions, handle missed deadlines, fill in Need to know.
+- **Doer:** Record or use the widget, filter by category, open a task to ask a question, tick it off (with Undo).
+- **Try:** as the planner add "Nappies by tomorrow" as Urgent; within a minute the doer gets a nudge (with the nappy detail once you have filled it in under Need to know). Switch to the doer, ask "How many?", switch back and answer.
+- Updating from 0.1 clears old test items (the storage format changed).
 
 ## Base version (0.1)
 
