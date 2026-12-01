@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.DadSidekick" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.DadSidekick.Translucent" parent="android:Theme.Translucent.NoTitleBar" />
+</resources>
