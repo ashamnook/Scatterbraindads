@@ -112,9 +112,10 @@ The look is light, playful and pastel, with colours tied to roles rather than ge
 
 - **Urgency colours:** Whenever is soft stone, Soon is amber, Urgent is soft coral. None reuses a category colour.
 - **Views:** Sam's side is lavender, Alex's side is teal, Rowan is yellow.
-- **Type:** Fredoka (rounded) for headings, Nunito for everything else.
+- **Type:** Fredoka (rounded) for headings, Nunito for everything else (in the prototype; the app uses the phone's standard font until the next build).
 - **Layout:** white cards with soft shadows on warm cream, generous spacing, a pastel bubble icon on every task.
 - **Readability:** every pastel carries a darker text colour; tags and warnings use words and icons, never colour alone.
+- **Logo:** two grown-ups and a baby, in teal, lavender and sunshine, on cream. Used for the app icon, Android's launch screen, and a one-second branded screen ("You think it, Parentoo handles it.") each time the app starts.
 
 ## Version 2 scope
 
@@ -141,16 +142,40 @@ Version 2 is two linked Android phones running both views; everything else waits
 - Alex passing tasks to Sam (he can ask questions, not assign)
 - More than two adults per household
 
+## Build status
+
+The Android app (version 0.2) now runs the version 2 design on one phone; sharing between two phones is the next step.
+
+| Area | Status |
+| --- | --- |
+| First launch | Asks for the planner's, doer's and baby's names; kept on the phone only |
+| View switch | "View as Sam / Alex" at the top, so the whole loop can be tested on one phone |
+| Sam's View | Built: add by voice or text, urgency, category, With Alex, Done, questions, missed-deadline choices, editable Need to know |
+| Alex's View | Built: progress, filters, task details with Ask, tick with Undo, Done, Record, type instead of speak, home-screen widget |
+| Nudges | Built: Whenever none, Soon once, Urgent now and 2 hours before; 3 a day; quiet 9pm to 7am; planner prompted on a missed urgent deadline |
+| Mood avatars | Built, with the moods in this PRD; still when the phone's animations are off |
+| Logo and splash | Built: Parentoo logo as the app icon, launch screen, and a one-second branded screen with the tagline |
+| Accessibility | Review done and fixes made (see Accessibility below); to be checked with TalkBack and Accessibility Scanner |
+| Prototype | Tap-through version on GitHub Pages, with sample names |
+
+**Next:**
+
+1. Sharing between two Pixels (Firebase, data in the EU), replacing the one-phone view switch.
+2. Sunday rundown screen.
+3. Calendar-aware nudge timing (read-only Google Calendar).
+4. Rounded fonts in the app (the prototype uses Fredoka and Nunito; the app uses the phone's standard font for now).
+
 ## Accessibility and privacy
 
 **Accessibility:**
 
-- One-handed by default: main buttons in thumb reach, tap targets at least 48dp.
-- Voice in for both partners; typing always available.
-- Works with system font scaling, TalkBack and high contrast; plain, short wording.
-- Colour is never the only signal: categories, urgency and overdue all carry words and icons.
-- Avatar movement stops when reduced motion is on.
-- Quiet by design: respects Do Not Disturb and quiet hours.
+- One-handed by default: main buttons in thumb reach, every tap target at least 48dp.
+- Voice in for both partners, and typing always available as well (including for Alex next to Record).
+- Works with system font scaling, TalkBack and high contrast; plain, short wording. Big buttons grow with large text instead of clipping.
+- Colour is never the only signal: categories, urgency and overdue all carry words and icons. Text contrast is at least 4.5:1; control outlines and tick circles at least 3:1.
+- TalkBack: each task reads in full (title, due, overdue, category, the planner's answer); titles are headings; sheets announce themselves and keep focus inside; choices act as radio buttons or tabs, actions as plain buttons; each mood card reads as one sentence.
+- Avatar movement stops when the phone's animations are off.
+- Quiet by design: respects Do Not Disturb and quiet hours; undo is offered after ticking or adding.
 
 **Privacy:**
 
@@ -158,6 +183,7 @@ Version 2 is two linked Android phones running both views; everything else waits
 - The shared list is visible only to the two linked accounts. Data is stored in the EU under UK GDPR.
 - Sam doesn't see Alex's snoozes or private items; he sees only what she sends.
 - Need to know entries may include phone numbers; they stay inside the household.
+- Names are entered on first launch and stay on the phone; none are built into the code. This public copy and the web prototype use sample names (Sam, Alex, Rowan).
 - One-tap delete of the whole household account. No shop logins or payment details are ever stored.
 
 ## Assumptions, success measures and open questions
