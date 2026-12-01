@@ -9,12 +9,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModelProvider
 import app.dadsidekick.alerts.Notifications
 import app.dadsidekick.data.Role
 import app.dadsidekick.ui.AppRoot
 import app.dadsidekick.ui.AppViewModel
 import app.dadsidekick.ui.SidekickTheme
+import app.dadsidekick.ui.WithBrandSplash
 
 class MainActivity : ComponentActivity() {
 
@@ -22,6 +24,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var vm: AppViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android shows the Parentoo logo on cream while the app starts (Theme.DadSidekick.Starting).
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -36,7 +40,7 @@ class MainActivity : ComponentActivity() {
         openAsRequested(intent)
 
         setContent {
-            SidekickTheme { AppRoot(vm) }
+            SidekickTheme { WithBrandSplash { AppRoot(vm) } }
         }
     }
 

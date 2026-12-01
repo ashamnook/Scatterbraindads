@@ -1,3 +1,4 @@
 <resources>
-    <style name="Theme.DadSidekick" parent="android:Theme.Material.NoActionBar" />
+    <!-- Parentoo always uses its light pastel look, so the window stays light in dark mode too. -->
+    <style name="Theme.DadSidekick" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>
