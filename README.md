@@ -3,7 +3,8 @@ A little helper tool for new dads who are always context switching and sometimes
 
 **Parentoo** (formerly Dad Sidekick).
 
-- Tap-through prototype of version 2 (planner and doer views, mood avatars; sample names): https://ashamnook.github.io/Scatterbraindads/ (source in `docs/index.html`, served by GitHub Pages from `main` › `/docs`)
+- Product page: https://ashamnook.github.io/Scatterbraindads/ (source in `docs/index.html`, served by GitHub Pages from `main` › `/docs`)
+- Tap-through prototype of version 2 (planner and doer views, mood avatars; sample names): https://ashamnook.github.io/Scatterbraindads/prototype/ (source in `docs/prototype/index.html`)
 - Product requirements: [PRD version 2](docs/PRD-v2.md) (current) and [PRD v1.1](docs/PRD.md)
 - The Android app now has the version 2 design on one phone: both views (switch at the top), mood avatars, urgency-based nudges (max 3 a day, quiet 9pm–7am), questions and answers, Need to know, and a prompt to the planner when an urgent deadline is missed. Sharing between two phones is next.
 
